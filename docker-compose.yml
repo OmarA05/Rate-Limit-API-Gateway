@@ -1,0 +1,33 @@
+services:
+  gateway:
+    build: .
+    environment:
+      BACKEND_URL: http://backend-demo:4001
+      RATE_CAPACITY: 20
+      RATE_REFILL_PER_SEC: 5
+      BACKEND_TIMEOUT_MS: 5000
+      GATEWAY_PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend-demo
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+  backend-demo:
+    build: .
+    command: ["node", "dist/backend-demo/index.js"]
+    environment:
+      BACKEND_PORT: 4001
+    ports:
+      - "4001:4001"
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - gateway
